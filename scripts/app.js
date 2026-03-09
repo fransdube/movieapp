@@ -13,6 +13,18 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function setupEventListeners() {
+  const yearFilter = document.getElementById('year-filter');
+  if (yearFilter) {
+    const currentYear = new Date().getFullYear();
+    for (let year = currentYear; year >= 1888; year--) {
+      const option = document.createElement('option');
+      option.value = year;
+      option.textContent = year;
+      yearFilter.appendChild(option);
+    }
+    yearFilter.addEventListener('change', handleSearch);
+  }
+
   document.getElementById('search-btn').addEventListener('click', handleSearch);
   document.getElementById('search-input').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') handleSearch();
@@ -66,8 +78,19 @@ async function handleSearch() {
       return;
     }
 
+    const yearFilter = document.getElementById('year-filter');
+    const selectedYear = yearFilter ? parseInt(yearFilter.value, 10) : NaN;
+
+    let filteredMovies = omdbApiResponse.movies;
+    if (!isNaN(selectedYear)) {
+      filteredMovies = filteredMovies.filter(movie => {
+        const movieYear = parseInt(movie.Year, 10);
+        return !isNaN(movieYear) && movieYear >= selectedYear;
+      });
+    }
+
     const enriched = await Promise.all(
-      omdbApiResponse.movies.map(async movie => ({ // No more slice
+      filteredMovies.map(async movie => ({ // No more slice
         ...movie,
         ...(await fetchTMDbData(movie.Title, movie.Year))
       }))
@@ -106,8 +129,19 @@ async function navigateToPage(page) {
 
     currentPage = page;
 
+    const yearFilter = document.getElementById('year-filter');
+    const selectedYear = yearFilter ? parseInt(yearFilter.value, 10) : NaN;
+
+    let filteredMovies = omdbApiResponse.movies;
+    if (!isNaN(selectedYear)) {
+      filteredMovies = filteredMovies.filter(movie => {
+        const movieYear = parseInt(movie.Year, 10);
+        return !isNaN(movieYear) && movieYear >= selectedYear;
+      });
+    }
+
     const enriched = await Promise.all(
-      omdbApiResponse.movies.map(async movie => ({
+      filteredMovies.map(async movie => ({
         ...movie,
         ...(await fetchTMDbData(movie.Title, movie.Year))
       }))
